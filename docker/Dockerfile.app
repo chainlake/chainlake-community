@@ -127,10 +127,22 @@ COPY --from=browserskill /opt/weknora/browserskill /opt/weknora/browserskill
 # Create a non-root user first
 RUN useradd -m -s /bin/bash appuser
 
-# First, install ca-certificates without mirror to ensure HTTPS works
+# Install ca-certificates first (from the mirror when one is set, so the
+# initial index fetch doesn't crawl through the tunnel on deb.debian.org;
+# plain-HTTP mirrors need no CA to start with. If the mirror needs HTTPS
+# (e.g. mirrors.tencent.com redirects there) and the handshake fails
+# without a trust store, fall back to the default source for this step —
+# the next RUN re-applies the mirror once CAs exist.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    apt-get update && \
+    if [ -n "$APK_MIRROR_ARG" ]; then \
+        sed -i "s@deb.debian.org@${APK_MIRROR_ARG}@g" /etc/apt/sources.list.d/debian.sources; \
+    fi && \
+    (apt-get update || ( \
+        [ -n "$APK_MIRROR_ARG" ] && \
+        sed -i "s@${APK_MIRROR_ARG}@deb.debian.org@g" /etc/apt/sources.list.d/debian.sources && \
+        apt-get update \
+    )) && \
     apt-get install -y --no-install-recommends ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
