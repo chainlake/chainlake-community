@@ -4,6 +4,10 @@
 .gitignore
 .gitattributes
 
+# 与镜像构建无关的文档站/图片，避免每次向 daemon 发送 ~200MB 上下文
+website-docs/
+docs/images/
+
 # 编辑器 / IDE 本地配置
 .cursor/
 .claude/
@@ -61,6 +65,12 @@ test/data/mswag.txt
 *.crt
 *_key
 *_secret
+
+# Rust anydoc 本地产物：Docker 内会由 build-anydoc-lib.sh 重新生成，避免
+# 把宿主机 30MB 的静态库和 cargo target 发进构建上下文。
+third_party/anydoc-go/lib/
+third_party/anydoc-go/target/
+third_party/anydoc-go/patched-anydoc/
 
 # 大的归档/压缩包
 packages/protoc-*.zip
