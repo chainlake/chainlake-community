@@ -31,3 +31,4 @@
 | — | v0.9.0（基线） | — | — | — | fork 起点，无同步 |
 | 2026-11-23 | upstream/main @cf5306da8（基线之后 8 commits） | sync/weknora-20261123 | 0 | 全绿（go build/vet/单测/type-check/check-i18n） | 6 fix + 2 TOS 测试；与本地改动零文件重叠 |
 | 2026-11-23 | upstream/main @032c67f30（cf5306da8 之后 8 commits） | sync/weknora-20261123-2 | 0 | 全绿（主/cli/client 三模块 build+vet+单测/type-check/check-i18n+useHighlight） | 8 fix（client/knowledge/cli/search/mcp/telegram 等）；与本地改动零文件重叠 |
+| 2026-12-03 | upstream/main @2936e4404（032c67f30 之后 300 commits，含 v0.9.1） | sync/weknora-20261203 | 1 | 全绿（go build/vet/单测/type-check/check-i18n/spreadsheet 30+protectedImages 7） | document-preview.vue 1 hunk（二合一：分页跳转+上游 singleCsv/verified）；附带 registerTools 签名对齐；迁移仅 +000138 无本地冲突 |
