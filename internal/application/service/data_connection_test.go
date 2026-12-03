@@ -135,3 +135,21 @@ func TestTablePreviewRequiresTable(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "table is required")
 }
+
+func TestConnectorTypesAcceptNumericDefaults(t *testing.T) {
+	// Regression: connector param schemas carry numeric defaults (e.g. port
+	// 5432); the Go type must accept them alongside strings, and privacy
+	// tags must survive for secret masking.
+	payload := []byte(`[{"name":"postgresql","label":"PostgreSQL","parameters":[
+		{"name":"host","type":"string","label":"Host","required":true,"default":"127.0.0.1"},
+		{"name":"port","type":"int","label":"Port","required":true,"default":5432},
+		{"name":"password","type":"string","label":"Password","required":true,"default":"","tags":["privacy"]}
+	],"supports_schemas":true,"supports_catalogs":false}]`)
+	var out []types.ConnectorType
+	require.NoError(t, json.Unmarshal(payload, &out))
+	require.Len(t, out, 1)
+	require.Len(t, out[0].Parameters, 3)
+	assert.Equal(t, "127.0.0.1", out[0].Parameters[0].Default)
+	assert.Equal(t, float64(5432), out[0].Parameters[1].Default)
+	assert.Equal(t, []string{"privacy"}, out[0].Parameters[2].Tags)
+}
