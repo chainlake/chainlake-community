@@ -38,6 +38,7 @@ ENV NODE_OPTIONS="--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE}"
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
     if [ -n "$NPM_REGISTRY" ]; then \
+      npm config set replace-registry-host always && \
       npm ci --registry="$NPM_REGISTRY"; \
     else \
       npm ci; \

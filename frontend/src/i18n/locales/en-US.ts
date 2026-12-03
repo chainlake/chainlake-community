@@ -4,6 +4,7 @@ import chat from './en-US/chat.ts'
 import agent from './en-US/agent.ts'
 import knowledge from './en-US/knowledge.ts'
 import datasource from './en-US/datasource.ts'
+import dataConnections from './en-US/dataConnections.ts'
 import model from './en-US/model.ts'
 import settings from './en-US/settings.ts'
 import system from './en-US/system.ts'
@@ -15,6 +16,7 @@ export default {
   ...agent,
   ...knowledge,
   ...datasource,
+  ...dataConnections,
   ...model,
   ...settings,
   ...system,

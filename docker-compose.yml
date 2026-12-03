@@ -209,6 +209,9 @@ services:
       # Docreader 解析调优
       - DOCREADER_ADDR=${DOCREADER_ADDR:-docreader:50051}
       - DOCREADER_TRANSPORT=${DOCREADER_TRANSPORT:-grpc}
+      # 外部数据库连接器 sidecar（P0 数据连接）：app 是唯一调用方，走内部网络。
+      - CONNECTOR_ORIGIN=${CONNECTOR_ORIGIN:-http://connector:8000}
+      - CONNECTOR_INTERNAL_TOKEN=${CONNECTOR_INTERNAL_TOKEN:-}
       # docreader gRPC TLS / 认证（客户端侧）
       - GRPC_TLS_ENABLED=${GRPC_TLS_ENABLED:-false}
       - GRPC_TLS_CERT=${GRPC_TLS_CERT:-}
@@ -437,9 +440,29 @@ services:
     command: ["true"]
     restart: "no"
 
+  connector:
+    image: wechatopenai/weknora-connector:${WEKNORA_VERSION:-latest}
+    build:
+      context: ./connector
+      dockerfile: Dockerfile
+      args:
+        - APT_MIRROR=${APT_MIRROR:-}
+        - PIP_INDEX_URL_ARG=${PIP_INDEX_URL_ARG:-}
+    container_name: WeKnora-connector
+    # DB-only connector sidecar: no published port, app-only caller over the
+    # WeKnora-network (CONNECTOR_ORIGIN defaults to http://connector:8000).
+    expose:
+      - "8000"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - CONNECTOR_INTERNAL_TOKEN=${CONNECTOR_INTERNAL_TOKEN:-}
+      - CONNECTOR_MAX_ROWS=${CONNECTOR_MAX_ROWS:-100000}
+    networks:
+      - WeKnora-network
+    restart: unless-stopped
+
   docreader:
-    image: wechatopenai/weknora-docreader:${WEKNORA_VERSION:-latest}
-    # start_all.sh supplies these when building from source; direct Compose
+    image: wechatopenai/weknora-docreader:${WEKNORA_VERSION:-latest}    # start_all.sh supplies these when building from source; direct Compose
     # builds can set them explicitly to identify the resulting image.
     build:
       context: .

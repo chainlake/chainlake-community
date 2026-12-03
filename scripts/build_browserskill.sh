@@ -32,7 +32,11 @@ output_dir="$(cd "$output_dir" && pwd)"
 build_dir="$(mktemp -d /tmp/weknora-bsk-build.XXXXXX)"
 trap 'rm -rf "$build_dir"' EXIT
 
-git clone --no-checkout https://github.com/Tencent/BrowserSkill.git "$build_dir/source"
+# Tunnel HTTP/2 framing can break the initial clone; retry over HTTP/1.1
+# on a clean directory before failing the build.
+git clone --no-checkout https://github.com/Tencent/BrowserSkill.git "$build_dir/source" 2>/dev/null || \
+  (rm -rf "$build_dir/source" && \
+    git -c http.version=HTTP/1.1 clone --no-checkout https://github.com/Tencent/BrowserSkill.git "$build_dir/source")
 git -C "$build_dir/source" checkout --detach "$source_commit"
 (
   cd "$build_dir/source"

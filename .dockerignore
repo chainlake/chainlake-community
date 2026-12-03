@@ -4,8 +4,11 @@
 .gitignore
 .gitattributes
 
-# 与镜像构建无关的文档站/图片，避免每次向 daemon 发送 ~200MB 上下文
-website-docs/
+# 与镜像构建无关的文档站图片/前端资源，避免每次向 daemon 发送 ~200MB 上下文。
+# 注意：website-docs/0*.md 被 website-docs/embed.go 以 go:embed 编进 Go 二进制，
+# 不可排除整个 website-docs/ 目录，只排除未被 embed 的大体积子树。
+website-docs/homepage/
+website-docs/public/
 docs/images/
 
 # 编辑器 / IDE 本地配置

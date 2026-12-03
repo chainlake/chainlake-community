@@ -25,6 +25,8 @@
 | `internal/application/service/agent_service.go`（registerTools） | 新 Tool case | **已用 1 处**：`ToolSaveChart` 注册（`s.fileService`） |
 | `config/builtin_agents.yaml` | 内置 Agent 的 `allowed_tools` | **已用 1 处**：`builtin-data-analyst` 加 `save_chart` |
 | `config/prompt_templates/agent_system_prompt.yaml` | `data_analyst` 输出契约（即席 / 保存两模式） | **已用 1 处** |
-| `internal/router/router.go` | 新路由组挂载 | 未开始 |
-| `frontend/src/router/index.ts` | 新页面路由 | 未开始 |
-| `frontend/src/stores/menu.ts` | 新菜单项 | 未开始 |
+| `internal/router/router.go` | 新路由组挂载 | **已用 1 处**：`RegisterDataRoutes`（P0 数据连接，Viewer 读 / Admin 写） |
+| `frontend/src/router/index.ts` | 新页面路由 | **已用 1 处**：`/platform/data-sources`（P0） |
+| `frontend/src/stores/menu.ts` | 新菜单项 | **已用 1 处**：`menu.dataConnections`（P0） |
+| `internal/container/container.go`（Provide 三处） | P0 数据连接 repo/service/handler 注册 | **已用**：`NewDataConnectionRepository` / `NewDataConnectionService` / `NewDataConnectionHandler` |
+| `docker-compose.yml`（connector 服务 + app env） | connector sidecar 与 `CONNECTOR_ORIGIN` / `CONNECTOR_INTERNAL_TOKEN` | **已用**（P0） |
