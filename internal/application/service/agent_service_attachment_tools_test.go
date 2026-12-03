@@ -33,7 +33,7 @@ func registerDataAnalysisForSession(
 	registry := tools.NewToolRegistry()
 	config := &types.AgentConfig{AllowedTools: []string{tools.ToolDataAnalysis}}
 
-	require.NoError(t, svc.registerTools(ctx, registry, config, nil, nil, sessionID))
+	require.NoError(t, svc.registerTools(ctx, registry, config, nil, nil, sessionID, nil))
 
 	return registry.ListTools()
 }
