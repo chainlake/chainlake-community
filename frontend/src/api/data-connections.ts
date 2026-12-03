@@ -5,8 +5,9 @@ export interface ConnectorTypeParam {
   type: string
   label: string
   required: boolean
-  default: string
+  default: unknown
   description?: string
+  tags?: string[]
 }
 
 export interface ConnectorType {

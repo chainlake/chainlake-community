@@ -107,12 +107,13 @@ type DataConnectionConfig map[string]string
 // ConnectorTypeParam mirrors the connector /connectors/types schema so the UI
 // can render the connection form without knowing any dialect.
 type ConnectorTypeParam struct {
-	Name        string `json:"name"`
-	Type        string `json:"type"`
-	Label       string `json:"label"`
-	Required    bool   `json:"required"`
-	Default     string `json:"default"`
-	Description string `json:"description,omitempty"`
+	Name        string   `json:"name"`
+	Type        string   `json:"type"`
+	Label       string   `json:"label"`
+	Required    bool     `json:"required"`
+	Default     any      `json:"default"`
+	Description string   `json:"description,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
 }
 
 // ConnectorType is one supported database engine.

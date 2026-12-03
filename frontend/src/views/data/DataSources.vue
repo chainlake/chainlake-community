@@ -87,7 +87,7 @@
           <p class="dialog-section-title">{{ t('dataConnections.configTitle') }}</p>
           <t-form-item v-for="p in activeParams" :key="p.name" :label="p.label">
             <t-input v-model="form.config[p.name]" :type="isSecretParam(p) ? 'password' : 'text'"
-              :placeholder="p.default" />
+              :placeholder="String(p.default ?? '')" />
           </t-form-item>
         </template>
         <t-space>
