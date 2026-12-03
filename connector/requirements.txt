@@ -3,6 +3,7 @@ uvicorn[standard]>=0.30.0
 sqlalchemy>=2.0.0
 sqlparse>=0.5.0
 sqlglot==26.33.0
+httpx>=0.28.0
 clickhouse-connect>=0.8.0
 # P0 driver set: Postgres / MySQL / ClickHouse / SQLite(stdlib) / DuckDB.
 # The registry advertises more db_types; installing a driver enables its use.
