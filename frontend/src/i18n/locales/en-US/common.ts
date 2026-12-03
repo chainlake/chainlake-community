@@ -48,6 +48,7 @@ export default {
     sessionInProgress: 'Conversation in progress',
     sessionUnread: 'New reply',
     knowledgeBase: 'Knowledge Base',
+    dataConnections: 'Data Sources',
     agents: 'Agents',
     automations: 'Automations',
     artifacts: 'Artifacts',

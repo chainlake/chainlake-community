@@ -4,6 +4,7 @@ import chat from './zh-TW/chat.ts'
 import agent from './zh-TW/agent.ts'
 import knowledge from './zh-TW/knowledge.ts'
 import datasource from './zh-TW/datasource.ts'
+import dataConnections from './zh-TW/dataConnections.ts'
 import model from './zh-TW/model.ts'
 import settings from './zh-TW/settings.ts'
 import system from './zh-TW/system.ts'
@@ -15,6 +16,7 @@ export default {
   ...agent,
   ...knowledge,
   ...datasource,
+  ...dataConnections,
   ...model,
   ...settings,
   ...system,

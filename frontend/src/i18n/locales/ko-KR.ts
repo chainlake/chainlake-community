@@ -4,6 +4,7 @@ import chat from './ko-KR/chat.ts'
 import agent from './ko-KR/agent.ts'
 import knowledge from './ko-KR/knowledge.ts'
 import datasource from './ko-KR/datasource.ts'
+import dataConnections from './ko-KR/dataConnections.ts'
 import model from './ko-KR/model.ts'
 import settings from './ko-KR/settings.ts'
 import system from './ko-KR/system.ts'
@@ -15,6 +16,7 @@ export default {
   ...agent,
   ...knowledge,
   ...datasource,
+  ...dataConnections,
   ...model,
   ...settings,
   ...system,

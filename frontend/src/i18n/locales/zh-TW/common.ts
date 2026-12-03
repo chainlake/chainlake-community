@@ -638,6 +638,7 @@ export default {
     sessionInProgress: '會話進行中',
     sessionUnread: '有新回覆',
     knowledgeBase: '知識庫',
+    dataConnections: '資料來源',
     agents: '智慧代理',
     automations: '自動化',
     artifacts: '產物',
