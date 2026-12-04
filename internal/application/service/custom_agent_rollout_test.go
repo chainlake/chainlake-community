@@ -10,8 +10,8 @@ import (
 )
 
 // Stored builtin agents predate new tool additions; the rollout folds the
-// shipped tools in on read so existing data analysts gain NL-to-SQL without
-// a manual editor round-trip.
+// shipped tools in on read so existing data analysts gain NL-to-SQL and Dive
+// dashboards without a manual editor round-trip.
 func TestBuiltinToolRolloutAddsDataConnectionTools(t *testing.T) {
 	agent := &types.CustomAgent{ID: types.BuiltinDataAnalystID}
 	agent.Config.AllowedTools = []string{"data_schema", "data_analysis", "save_chart", "ask_user"}
@@ -21,6 +21,7 @@ func TestBuiltinToolRolloutAddsDataConnectionTools(t *testing.T) {
 		tools.ToolDatasourceSchema,
 		tools.ToolQueryDatasource,
 		tools.ToolRenderChart,
+		tools.ToolSaveDive,
 	} {
 		assert.Contains(t, agent.Config.AllowedTools, name)
 	}

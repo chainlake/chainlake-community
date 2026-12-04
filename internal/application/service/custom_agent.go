@@ -33,7 +33,7 @@ var (
 // that removal, and an empty or nil allowlist is left alone because "cleared on
 // purpose" and "never set" are indistinguishable there.
 var builtinToolRollout = map[string][]string{
-	types.BuiltinDataAnalystID: {tools.ToolSaveChart, tools.ToolListDataConnections, tools.ToolDatasourceSchema, tools.ToolQueryDatasource, tools.ToolRenderChart},
+	types.BuiltinDataAnalystID: {tools.ToolSaveChart, tools.ToolListDataConnections, tools.ToolDatasourceSchema, tools.ToolQueryDatasource, tools.ToolRenderChart, tools.ToolSaveDive},
 }
 
 // applyBuiltinToolRollout folds the shipped additions into a stored built-in
