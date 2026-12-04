@@ -100,6 +100,7 @@ var ToolCapabilityRequirements = map[string]ToolRequirement{
 	"get_datasource_schema": {},
 	"query_datasource":      {},
 	"render_chart":          {},
+	"save_dive":             {},
 }
 
 // documentReaderRequirement: document readers work on stored chunks, which

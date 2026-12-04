@@ -49,6 +49,7 @@ export default {
     sessionUnread: 'New reply',
     knowledgeBase: 'Knowledge Base',
     dataConnections: 'Data Sources',
+    dataDives: 'Data Dives',
     agents: 'Agents',
     automations: 'Automations',
     artifacts: 'Artifacts',

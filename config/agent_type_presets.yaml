@@ -179,6 +179,7 @@ agent_type_presets:
         - "get_datasource_schema"
         - "query_datasource"
         - "render_chart"
+        - "save_dive"
       # retain_retrieval_history is irrelevant here — data-analysis has no
       # retrieval tools in allowed_tools. Leave defaults.
       web_search_enabled: false

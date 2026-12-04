@@ -28,6 +28,7 @@
     <!-- Database Query Display -->
     <DatabaseQuery v-else-if="displayType === 'database_query'" :data="toolData as DatabaseQueryData" />
     <DataChart v-else-if="displayType === 'data_chart'" :data="toolData as DataChartData" />
+    <DiveCard v-else-if="displayType === 'data_dive'" :data="toolData as DiveCardData" />
 
     <!-- Web Search Results Display -->
     <WebSearchResults v-else-if="displayType === 'web_search_results'" :data="toolData as WebSearchResultsData" />
@@ -145,6 +146,7 @@ import type {
   PlanData,
   DatabaseQueryData,
   DataChartData,
+  DiveCardData,
   WebSearchResultsData,
   WebFetchResultsData,
   GrepResultsData,
@@ -165,6 +167,7 @@ import GraphQueryResults from './tool-results/GraphQueryResults.vue';
 import ThinkingDisplay from './tool-results/ThinkingDisplay.vue';
 import PlanDisplay from './tool-results/PlanDisplay.vue';
 import DatabaseQuery from './tool-results/DatabaseQuery.vue';
+import DiveCard from './tool-results/DiveCard.vue';
 import DataChart from './tool-results/DataChart.vue';
 import WebSearchResults from './tool-results/WebSearchResults.vue';
 import WebFetchResults from './tool-results/WebFetchResults.vue';

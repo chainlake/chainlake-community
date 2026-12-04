@@ -141,6 +141,9 @@ var toolHandlePolicies = map[string]toolHandlePolicy{
 	// render_chart takes computed numbers and column names, never a handle or
 	// SQL. Nothing in its payload is a durable identity.
 	"render_chart": {},
+	// save_dive takes fully-specified cards (queries run server-side on save).
+	// Nothing in its args is a durable identity; the output names the file.
+	"save_dive": {},
 	"web_fetch": {
 		sourceIDKeys: map[string]struct{}{"url": {}, "urls": {}},
 		sourceOutput: true,

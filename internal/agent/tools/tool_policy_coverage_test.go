@@ -31,6 +31,7 @@ func TestEveryBuiltInToolDeclaresAModelHandlePolicy(t *testing.T) {
 		ToolDatasourceSchema,
 		ToolQueryDatasource,
 		ToolRenderChart,
+		ToolSaveDive,
 		ToolWebSearch,
 		ToolWebFetch,
 		ToolReadFile,

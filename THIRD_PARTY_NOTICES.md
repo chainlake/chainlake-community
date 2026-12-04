@@ -149,3 +149,16 @@ than in `licenses/sources/modules.tsv`, which records Go modules only
 - Modifications by WeKnora: none.
 - Corresponding source: [PyPI](https://pypi.org/project/numpy/2.3.4/) and
   [upstream repository](https://github.com/numpy/numpy).
+
+### ECharts
+
+- Component: `echarts`, version `6.1.0` (npm package).
+- Used for interactive charts: rendered in the SPA (`frontend`, dynamic `import`)
+  and embedded as a self-contained UMD build in Dive HTML bundles
+  (`internal/diveassets/echarts.min.js`, verbatim copy of the npm artifact).
+- License: Apache License 2.0 (see `LICENSE` in the npm package;
+  Apache-2.0 text reproduced in [`licenses/OpenCC-Apache-2.0.txt`](licenses/OpenCC-Apache-2.0.txt)).
+- Copyright: Apache ECharts contributors (see NOTICE in the npm package).
+- Modifications by WeKnora: none.
+- Corresponding source: [npm](https://registry.npmjs.org/echarts/-/echarts-6.1.0.tgz)
+  and [upstream repository](https://github.com/apache/echarts).

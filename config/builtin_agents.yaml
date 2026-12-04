@@ -132,6 +132,7 @@ builtin_agents:
         - "get_datasource_schema"
         - "query_datasource"
         - "render_chart"
+        - "save_dive"
         - "ask_user"
       web_search_enabled: false
       web_search_max_results: 0
