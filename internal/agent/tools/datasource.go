@@ -259,6 +259,26 @@ func (t *QueryDatasourceTool) Execute(ctx context.Context, args json.RawMessage)
 		b.WriteString(" (truncated to the row cap; aggregate in SQL for full totals)")
 	}
 	b.WriteString(".\n")
+	// The model only sees Output text (Data goes to the UI table), so embed
+	// the values here, bounded to keep the prompt small. Point the model at
+	// GROUP BY in SQL when it needs full-table totals.
+	const maxTextRows = 50
+	shown := result.Rows
+	textTruncated := false
+	if len(shown) > maxTextRows {
+		shown = shown[:maxTextRows]
+		textTruncated = true
+	}
+	for i, row := range shown {
+		raw, err := json.Marshal(row)
+		if err != nil {
+			return &types.ToolResult{Success: false, Error: fmt.Sprintf("Failed to encode row %d: %v", i+1, err)}, err
+		}
+		fmt.Fprintf(&b, "row %d: %s\n", i+1, raw)
+	}
+	if textTruncated {
+		fmt.Fprintf(&b, "(showing first %d of %d rows in text; the table above shows all %d returned rows)\n", maxTextRows, len(result.Rows), len(result.Rows))
+	}
 	return &types.ToolResult{
 		Success: true,
 		Output:  b.String(),

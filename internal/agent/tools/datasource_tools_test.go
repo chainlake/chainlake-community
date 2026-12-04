@@ -3,11 +3,32 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"sort"
 	"testing"
 
+	"github.com/Tencent/WeKnora/internal/types"
+	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+// fakeDatasourceService stubs the workspace service for tool-level tests.
+type fakeDatasourceService struct {
+	interfaces.DataConnectionService
+	rows []map[string]any
+}
+
+func (f *fakeDatasourceService) Execute(ctx context.Context, id, sql string, maxRows int) (*types.ConnectorTablePreview, error) {
+	cols := []string{}
+	if len(f.rows) > 0 {
+		for k := range f.rows[0] {
+			cols = append(cols, k)
+		}
+		sort.Strings(cols)
+	}
+	types_ := make([]string, len(cols))
+	return &types.ConnectorTablePreview{Columns: cols, ColumnTypes: types_, Rows: f.rows, RowCount: len(f.rows)}, nil
+}
 
 func TestListDataConnectionsRejectsWithoutTenant(t *testing.T) {
 	tool := NewListDataConnectionsTool(nil, 0)
@@ -141,4 +162,21 @@ func TestRenderChartToolEndToEnd(t *testing.T) {
 	require.True(t, result.Success)
 	assert.Equal(t, "data_chart", result.Data["display_type"])
 	assert.NotNil(t, result.Data["option"])
+}
+
+func TestQueryDatasourceOutputEmbedsRowValues(t *testing.T) {
+	// Regression: the model only reads Output text (Data feeds the UI
+	// table), so values must appear in text or the model reports empty rows.
+	svc := &fakeDatasourceService{rows: []map[string]any{
+		{"role": "user", "n": 3},
+		{"role": "assistant", "n": 5},
+	}}
+	tool := NewQueryDatasourceTool(svc, 7)
+	args, _ := json.Marshal(datasourceQueryInput{ConnectionID: "c1", SQL: "SELECT role, COUNT(*) AS n FROM t GROUP BY role"})
+	result, err := tool.Execute(context.Background(), args)
+	require.NoError(t, err)
+	require.True(t, result.Success)
+	assert.Contains(t, result.Output, `"role":"user"`)
+	assert.Contains(t, result.Output, `"n":5`)
+	assert.Equal(t, "database_query", result.Data["display_type"])
 }
