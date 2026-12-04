@@ -22,6 +22,7 @@ type DiveRepository interface {
 // plus the chart spec and the snapshot rows the bundle embeds.
 type SavedDiveCard struct {
 	Title        string           `json:"title"`
+	Subtitle     string           `json:"subtitle,omitempty"`
 	ConnectionID string           `json:"connection_id"`
 	SQL          string           `json:"sql"`
 	ChartType    string           `json:"chart_type"`
@@ -43,6 +44,7 @@ type SavedDive struct {
 // SaveDiveCardInput is one agent-requested card: query now, chart after.
 type SaveDiveCardInput struct {
 	Title        string
+	Subtitle     string
 	ConnectionID string
 	SQL          string
 	ChartType    string
@@ -56,7 +58,7 @@ type DiveService interface {
 	// SaveDive executes every card query, builds the self-contained HTML
 	// bundle, uploads it as a chat artifact and registers the Dive row.
 	// sessionID scopes the artifact upload; createdBy is recorded on the row.
-	SaveDive(ctx context.Context, title string, cards []SaveDiveCardInput, createdBy string) (*SavedDive, error)
+	SaveDive(ctx context.Context, title, summary, footer string, cards []SaveDiveCardInput, createdBy string) (*SavedDive, error)
 	// List returns safe previews for the workspace.
 	List(ctx context.Context) ([]types.DivePreview, error)
 	// Get returns one row with its card count.

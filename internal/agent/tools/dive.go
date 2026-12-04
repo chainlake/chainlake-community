@@ -13,18 +13,20 @@ import (
 
 var saveDiveTool = BaseTool{
 	name: ToolSaveDive,
-	description: "Save the current analysis as a Dive: a persistent interactive dashboard " +
-		"with one or more charts the user can reopen later. Call after query_datasource " +
-		"returned the numbers. Each card carries its own query (re-run on save) and " +
-		"its own chart mapping; every card is validated before anything is persisted, " +
-		"so a bad mapping fails the whole save instead of producing a half-built Dive. " +
-		"Reference the returned file in your reply as ![<title>](<file_name>) so the " +
-		"dashboard card renders; the artifact opens into the full dashboard view.",
+	description: "Save the current analysis as a Dive: ONE self-contained HTML dashboard " +
+		"artifact containing all the charts (grid layout with a KPI summary on top). " +
+		"Call after query_datasource returned the numbers; pass one card per chart, " +
+		"each with its own connection_id/SQL/chart mapping, plus a summary paragraph " +
+		"and a one-line subtitle per card (peak/valley readouts). Every card is " +
+		"validated before anything is persisted. Reference the returned file in your " +
+		"reply as ![<title>](<file_name>) so the dashboard renders inline; it opens " +
+		"full-page from Artifacts and works offline.",
 	schema: utils.GenerateSchema[saveDiveInput](),
 }
 
 type saveDiveCardInput struct {
 	Title        string   `json:"title" jsonschema:"Card title"`
+	Subtitle     string   `json:"subtitle,omitempty" jsonschema:"One-line annotation under the title (e.g. peak and valley readouts)"`
 	ConnectionID string   `json:"connection_id" jsonschema:"Data connection id from list_data_connections"`
 	SQL          string   `json:"sql" jsonschema:"Read-only SELECT used for this card (already verified via query_datasource when possible)"`
 	ChartType    string   `json:"chart_type" jsonschema:"bar, line or pie"`
@@ -33,8 +35,10 @@ type saveDiveCardInput struct {
 }
 
 type saveDiveInput struct {
-	Title string              `json:"title" jsonschema:"Dashboard title"`
-	Cards []saveDiveCardInput `json:"cards" jsonschema:"One or more chart cards (pass the same mappings you used for render_chart)"`
+	Title   string              `json:"title" jsonschema:"Dashboard title"`
+	Summary string              `json:"summary,omitempty" jsonschema:"KPI summary paragraph shown at the top of the dashboard"`
+	Footer  string              `json:"footer,omitempty" jsonschema:"Footnote line (optional)"`
+	Cards   []saveDiveCardInput `json:"cards" jsonschema:"One or more chart cards (pass the same mappings you used for render_chart)"`
 }
 
 type SaveDiveTool struct {
@@ -73,12 +77,12 @@ func (t *SaveDiveTool) Execute(ctx context.Context, args json.RawMessage) (*type
 			return &types.ToolResult{Success: false, Error: fmt.Sprintf("card %d: connection_id is required", i+1)}, fmt.Errorf("missing connection_id")
 		}
 		cards = append(cards, interfaces.SaveDiveCardInput{
-			Title: c.Title, ConnectionID: strings.TrimSpace(c.ConnectionID),
+			Title: c.Title, Subtitle: c.Subtitle, ConnectionID: strings.TrimSpace(c.ConnectionID),
 			SQL: c.SQL, ChartType: c.ChartType, XField: c.XField, YFields: c.YFields,
 		})
 	}
 	createdBy, _ := types.UserIDFromContext(ctx)
-	saved, err := t.service.SaveDive(ctx, strings.TrimSpace(input.Title), cards, createdBy)
+	saved, err := t.service.SaveDive(ctx, strings.TrimSpace(input.Title), strings.TrimSpace(input.Summary), strings.TrimSpace(input.Footer), cards, createdBy)
 	if err != nil {
 		return &types.ToolResult{Success: false, Error: fmt.Sprintf("Failed to save dive: %v", err)}, err
 	}

@@ -205,22 +205,10 @@ let fullscreenDisposed = false;
 async function enterPreviewFullscreen() {
   const root = previewRoot.value;
   if (!props.active || !root?.isConnected) return;
-  // Native fullscreen also handles Escape when focus is inside a PDF viewer
-  // or a sandboxed HTML iframe, whose keyboard events cannot bubble here.
-  if (root.requestFullscreen) {
-    try {
-      await root.requestFullscreen();
-      if (fullscreenDisposed || !props.active) {
-        if (document.fullscreenElement === root) await document.exitFullscreen();
-      } else {
-        syncFullscreen();
-      }
-      return;
-    } catch {
-      // Embedded hosts may disallow the Fullscreen API. Keep page fullscreen
-      // available there, with Escape handled in the parent document.
-    }
-  }
+  // In-page fullscreen is the default: the preview fills the browser viewport
+  // (see .is-fullscreen) instead of taking over the whole monitor. Native
+  // fullscreen would hide the surrounding app and trap keyboard focus inside
+  // sandboxed iframes; the toolbar close button always stays reachable here.
   if (fullscreenDisposed || !props.active || !root.isConnected) return;
   if (fallbackOverflow === null) fallbackOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';
@@ -236,14 +224,15 @@ function clearFallbackFullscreen() {
 }
 
 async function exitPreviewFullscreen() {
+  // Native fullscreen is no longer entered (see enterPreviewFullscreen), but
+  // defensively exit it if the browser somehow still holds our root, e.g.
+  // after a session restore.
   if (previewRoot.value && document.fullscreenElement === previewRoot.value) {
     try {
       await document.exitFullscreen();
     } catch {
       // The browser may already have exited in response to Escape.
     }
-    syncFullscreen();
-    return;
   }
   clearFallbackFullscreen();
 }

@@ -63,13 +63,14 @@ func escapeHTMLAttr(s string) string {
 	return r.Replace(s)
 }
 
-// diveBundleCard is the JSON shape embedded per card. The client renderer
-// rebuilds the ECharts option from categories/series on every filter change;
-// the server-built option is the validated initial render.
+// diveBundleCard is the JSON shape embedded per card: everything the
+// client-side renderer needs (pre-aggregated categories/series plus the raw
+// rows for the table view). The server already validated the mapping with
+// the same builder the chat preview path uses.
 type diveBundleCard struct {
 	Title      string           `json:"title"`
+	Subtitle   string           `json:"subtitle,omitempty"`
 	ChartType  string           `json:"chartType"`
-	XField     string           `json:"xField"`
 	Categories []string         `json:"categories"`
 	Series     []diveBundleSer  `json:"series"`
 	Columns    []string         `json:"columns"`
@@ -83,10 +84,12 @@ type diveBundleSer struct {
 	Data []float64 `json:"data"`
 }
 
-// buildDiveBundle assembles the self-contained dashboard HTML. Everything the
-// page needs travels in one file: ECharts, the embedded snapshot rows, and
-// the filter/table UI. No network, no backend calls.
-func buildDiveBundle(title string, version int, cards []interfaces.SavedDiveCard) (string, error) {
+// buildDiveBundle assembles the self-contained dashboard HTML: title header
+// with the agent-written summary, a responsive card grid (one card per row on
+// narrow screens, two columns on wide screens), each card with its title,
+// annotation subtitle, ECharts chart and an expandable data table. Everything
+// travels in one file: ECharts, the embedded snapshot rows, no network calls.
+func buildDiveBundle(title, summary, footer string, version int, cards []interfaces.SavedDiveCard) (string, error) {
 	if strings.TrimSpace(title) == "" {
 		return "", fmt.Errorf("title is required")
 	}
@@ -96,18 +99,12 @@ func buildDiveBundle(title string, version int, cards []interfaces.SavedDiveCard
 	bundleCards := make([]diveBundleCard, 0, len(cards))
 	for i, c := range cards {
 		in := &tools.RenderChartInput{
-			Title:     c.Title,
-			ChartType: c.ChartType,
-			XField:    c.XField,
-			YFields:   c.YFields,
-			Columns:   c.Columns,
-			Rows:      c.Rows,
+			Title: c.Title, ChartType: c.ChartType, XField: c.XField,
+			YFields: c.YFields, Columns: c.Columns, Rows: c.Rows,
 		}
 		if _, _, _, err := tools.BuildChartOption(in); err != nil {
 			return "", fmt.Errorf("card %d (%q): %v", i+1, c.Title, err)
 		}
-		// Rebuild the category/series arrays for the client renderer. The
-		// builder already validated shapes and numbers.
 		categories := make([]string, 0, len(c.Rows))
 		series := make([]diveBundleSer, len(c.YFields))
 		for si, y := range c.YFields {
@@ -120,26 +117,23 @@ func buildDiveBundle(title string, version int, cards []interfaces.SavedDiveCard
 			}
 			categories = append(categories, label)
 			for si, y := range c.YFields {
-				f, _ := tools.CoerceChartNumber(len(categories), y, row[y])
+				f, err := tools.CoerceChartNumber(len(categories), y, row[y])
+				if err != nil {
+					return "", fmt.Errorf("card %d (%q): %v", i+1, c.Title, err)
+				}
 				series[si].Data = append(series[si].Data, f)
 			}
 		}
-		tableNote := ""
 		tableRows := c.Rows
+		tableNote := ""
 		if len(tableRows) > diveMaxTableRows {
 			tableRows = tableRows[:diveMaxTableRows]
 			tableNote = fmt.Sprintf("Showing first %d of %d rows.", diveMaxTableRows, len(c.Rows))
 		}
 		bundleCards = append(bundleCards, diveBundleCard{
-			Title:      c.Title,
-			ChartType:  c.ChartType,
-			XField:     c.XField,
-			Categories: categories,
-			Series:     series,
-			Columns:    c.Columns,
-			Rows:       tableRows,
-			Truncated:  c.Truncated,
-			TableNote:  tableNote,
+			Title: c.Title, Subtitle: c.Subtitle, ChartType: c.ChartType,
+			Categories: categories, Series: series, Columns: c.Columns,
+			Rows: tableRows, Truncated: c.Truncated, TableNote: tableNote,
 		})
 	}
 	dataRaw, err := json.Marshal(map[string]any{"cards": bundleCards})
@@ -156,112 +150,111 @@ func buildDiveBundle(title string, version int, cards []interfaces.SavedDiveCard
 	b.WriteString(escapeHTMLAttr(title))
 	b.WriteString(`</title>
 <style>
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;padding:20px 24px;color:#1f2329;background:#f5f7fa}
-.dive-head{max-width:1200px;margin:0 auto 16px}
-.dive-head h1{font-size:20px;margin:0 0 4px}
-.dive-head p{margin:0;color:#646a73;font-size:13px}
-.dive-tabs{display:flex;gap:8px;flex-wrap:wrap;max-width:1200px;margin:0 auto 12px}
-.dive-tab{border:1px solid #d9dee6;background:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:14px}
-.dive-tab.active{background:#0a6cff;border-color:#0a6cff;color:#fff}
-.dive-card{display:none;max-width:1200px;margin:0 auto 16px;background:#fff;border:1px solid #e4e7ed;border-radius:12px;padding:16px 18px}
-.dive-card.active{display:block}
-.dive-card h2{font-size:16px;margin:0 0 8px}
-.dive-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px;color:#646a73}
-.dive-controls select{padding:5px 8px;border:1px solid #d9dee6;border-radius:6px;max-width:320px}
-.dive-chart{width:100%;height:360px}
-.dive-table-toggle{border:1px solid #d9dee6;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px}
-.dive-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;display:none}
-.dive-table.open{display:table}
-.dive-table th,.dive-table td{border:1px solid #e4e7ed;padding:6px 10px;text-align:left;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dive-table th{background:#f5f7fa}
-.dive-note{color:#646a73;font-size:12px;margin:8px 0 0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;padding:20px 24px 40px;color:#1f2329;background:#f5f7fa}
+.dive-head{max-width:1200px;margin:0 auto 4px}
+.dive-head h1{font-size:22px;margin:0 0 4px}
+.dive-head .meta{color:#646a73;font-size:13px;margin:0 0 8px}
+.dive-summary{max-width:1200px;margin:0 auto 16px;background:#fff;border:1px solid #e4e7ed;border-radius:12px;padding:14px 18px;font-size:14px;line-height:1.7}
+.dive-grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:900px){.dive-grid.cols-2{grid-template-columns:1fr 1fr}}
+.dive-card{background:#fff;border:1px solid #e4e7ed;border-radius:12px;padding:16px 18px;min-width:0}
+.dive-card h2{font-size:15px;margin:0}
+.dive-card h2 .chart-tag{font-weight:400;font-size:12px;color:#646a73;border:1px solid #d9dee6;border-radius:6px;padding:1px 8px;margin-left:8px;white-space:nowrap}
+.dive-card .sub{color:#646a73;font-size:13px;margin:6px 0 4px;line-height:1.6}
+.dive-card .chart{width:100%;height:340px}
+.dive-card .toolbar{display:flex;gap:8px;margin-top:4px}
+.dive-card .toolbar button{border:1px solid #d9dee6;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px}
+.dive-card table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;display:none}
+.dive-card table.open{display:table}
+.dive-card th,.dive-card td{border:1px solid #e4e7ed;padding:6px 10px;text-align:left;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dive-card th{background:#f5f7fa}
+.dive-foot{max-width:1200px;margin:16px auto 0;color:#8a9199;font-size:12px}
 </style>
 </head>
 <body>
-<div class="dive-head"><h1>`)
+<header class="dive-head"><h1>`)
 	b.WriteString(escapeHTMLAttr(title))
-	b.WriteString(`</h1><p>Snapshot Dive · v`)
+	b.WriteString(`</h1><p class="meta">v`)
 	b.WriteString(fmt.Sprintf("%d", version))
-	b.WriteString(` · 快照数据，筛选在本地完成 · 生成于 `)
+	b.WriteString(` · 快照数据 · 生成于 `)
 	b.WriteString(escapeHTMLAttr(time.Now().Format("2006-01-02 15:04")))
-	b.WriteString(`</p></div>
-<div class="dive-tabs" id="tabs"></div>
-<div id="cards"></div>
+	b.WriteString(`</p></header>
+`)
+	if strings.TrimSpace(summary) != "" {
+		b.WriteString(`<section class="dive-summary">` + escapeHTMLAttr(summary) + `</section>
+`)
+	}
+	gridClass := "dive-grid"
+	if len(bundleCards) > 1 {
+		gridClass += " cols-2"
+	}
+	b.WriteString(`<main class="` + gridClass + `">` + "\n")
+	for i, c := range bundleCards {
+		fmt.Fprintf(&b, `<section class="dive-card"><h2>%s<span class="chart-tag">%s</span></h2>`, escapeHTMLAttr(c.Title), escapeHTMLAttr(c.ChartType))
+		b.WriteString("\n")
+		if strings.TrimSpace(c.Subtitle) != "" {
+			b.WriteString(`<p class="sub">` + escapeHTMLAttr(c.Subtitle) + "</p>\n")
+		}
+		fmt.Fprintf(&b, `<div class="chart" id="chart-%d"></div>
+<div class="toolbar"><button data-table="tbl-%d">数据</button></div>
+<table id="tbl-%d"><thead><tr>`, i, i, i)
+		for _, col := range c.Columns {
+			b.WriteString("<th>" + escapeHTMLAttr(col) + "</th>")
+		}
+		b.WriteString("</tr></thead><tbody>\n")
+		for _, row := range c.Rows {
+			b.WriteString("<tr>")
+			for _, col := range c.Columns {
+				v := ""
+				if val, ok := row[col]; ok && val != nil {
+					v = fmt.Sprintf("%v", val)
+				}
+				b.WriteString("<td>" + escapeHTMLAttr(v) + "</td>")
+			}
+			b.WriteString("</tr>\n")
+		}
+		b.WriteString("</tbody></table>\n")
+		if c.TableNote != "" {
+			b.WriteString(`<p class="sub">` + escapeHTMLAttr(c.TableNote) + "</p>\n")
+		}
+		if c.Truncated {
+			b.WriteString("<p class=\"sub\">图表仅显示前 100 点；聚合查询全量后再看完整分布。</p>\n")
+		}
+		b.WriteString("</section>\n")
+	}
+	b.WriteString(`</main>
+<footer class="dive-foot">`)
+	b.WriteString(escapeHTMLAttr(footerText(footer)))
+	b.WriteString(`</footer>
 <script>`)
-	// Minified libs may contain a literal </script> inside a string; escape
-	// it so the inline bundle cannot break out of its own script element.
 	b.WriteString(strings.ReplaceAll(diveassets.EchartsLib, "</script", "<\\/script"))
 	b.WriteString(`
 </script>
 <script>
 (function(){
-var DIVE = `)
+var DIVE=`)
 	b.Write(dataRaw)
 	b.WriteString(`;
-var tabsEl = document.getElementById('tabs');
-var cardsEl = document.getElementById('cards');
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function buildOption(card, idx){
-  var base = {title:{text:card.title,left:'center'},tooltip:{trigger:card.chartType==='pie'?'item':'axis'},legend:{data:card.series.map(function(s){return s.name;})}};
+function baseOption(card){
+  var opt={tooltip:{trigger:card.chartType==='pie'?'item':'axis'},legend:{bottom:0}};
   if(card.chartType==='pie'){
-    var items = card.categories.map(function(name,i){return {name:name,value:card.series[0].data[i]};});
-    base.series=[{name:card.title,type:'pie',radius:'55%',data:items}];
-    return base;
+    opt.series=[{name:card.title,type:'pie',radius:'55%',data:card.categories.map(function(n,i){return {name:n,value:card.series[0].data[i]};})}];
+    return opt;
   }
-  base.xAxis={type:'category',data:idx};
-  base.yAxis={type:'value'};
-  base.series=card.series.map(function(s){return {name:s.name,type:card.chartType,data:s.data.map(function(_,j){return s.data[idx[j]];})};});
-  return base;
+  opt.xAxis={type:'category',data:card.categories};
+  opt.yAxis={type:'value'};
+  opt.series=card.series.map(function(s){return {name:s.name,type:card.chartType,data:s.data};});
+  if(card.categories.length>12){opt.dataZoom=[{type:'slider'}];}
+  return opt;
 }
-function renderCard(card, ci){
-  var wrap=document.createElement('div');wrap.className='dive-card'+(ci===0?' active':'');
-  var h=document.createElement('h2');h.textContent=card.title;wrap.appendChild(h);
-  var ctr=document.createElement('div');ctr.className='dive-controls';
-  var lab=document.createElement('span');lab.textContent=card.xField+':';ctr.appendChild(lab);
-  var sel=document.createElement('select');
-  var all=document.createElement('option');all.value='__all__';all.textContent='全部';sel.appendChild(all);
-  var seen={};
-  card.categories.forEach(function(c){if(!seen[c]){seen[c]=1;var o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);}});
-  ctr.appendChild(sel);
-  var tbtn=document.createElement('button');tbtn.className='dive-table-toggle';tbtn.textContent='数据';
-  ctr.appendChild(tbtn);
-  if(card.truncated){var tn=document.createElement('span');tn.textContent='图表仅显示前100点';ctr.appendChild(tn);}
-  wrap.appendChild(ctr);
-  var chel=document.createElement('div');chel.className='dive-chart';wrap.appendChild(chel);
-  var tbl=document.createElement('table');tbl.className='dive-table';
-  var thead='<thead><tr>'+card.columns.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr></thead>';
-  var rows=card.rows.map(function(r){return '<tr>'+card.columns.map(function(c){return '<td>'+esc(r[c])+'</td>';}).join('')+'</tr>';}).join('');
-  tbl.innerHTML=thead+'<tbody>'+rows+'</tbody>';
-  if(card.tableNote){var pn=document.createElement('p');pn.className='dive-note';pn.textContent=card.tableNote;wrap.appendChild(pn);}
-  wrap.appendChild(tbl);
-  tbtn.onclick=function(){tbl.classList.toggle('open');};
-  var chart=echarts.init(chel);
-  function draw(filter){
-    var idx=card.categories.map(function(_,i){return i;}).filter(function(i){return filter==='__all__'||String(card.categories[i])===filter;});
-    if(card.chartType==='pie'){
-      var items=idx.map(function(i){return {name:card.categories[i],value:card.series[0].data[i]};});
-      chart.setOption({title:{text:card.title,left:'center'},tooltip:{trigger:'item'},legend:{type:'scroll'},series:[{name:card.title,type:'pie',radius:'55%',data:items}]},true);
-      return;
-    }
-    chart.setOption({title:{text:card.title,left:'center'},tooltip:{trigger:'axis'},legend:{data:card.series.map(function(s){return s.name;})},xAxis:{type:'category',data:idx.map(function(i){return card.categories[i];})},yAxis:{type:'value'},series:card.series.map(function(s){return {name:s.name,type:card.chartType,data:idx.map(function(i){return s.data[i];})};})},true);
-  }
-  sel.onchange=function(){draw(sel.value);};
-  draw('__all__');
+DIVE.cards.forEach(function(card,i){
+  var el=document.getElementById('chart-'+i);
+  if(!el||typeof echarts==='undefined')return;
+  var chart=echarts.init(el);
+  chart.setOption(baseOption(card));
   window.addEventListener('resize',function(){chart.resize();});
-  return wrap;
-}
-DIVE.cards.forEach(function(card,ci){
-  if(DIVE.cards.length>1){
-    var t=document.createElement('button');t.className='dive-tab'+(ci===0?' active':'');t.textContent=card.title;
-    t.onclick=function(){
-      Array.prototype.forEach.call(tabsEl.children,function(x){x.classList.remove('active');});
-      t.classList.add('active');
-      Array.prototype.forEach.call(cardsEl.children,function(x,i){x.classList.toggle('active',i===ci);});
-      window.dispatchEvent(new Event('resize'));
-    };
-    tabsEl.appendChild(t);
-  }
-  cardsEl.appendChild(renderCard(card,ci));
+  var btn=document.querySelector('button[data-table="tbl-'+i+'"]');
+  if(btn){btn.onclick=function(){var t=document.getElementById('tbl-'+i);if(t)t.classList.toggle('open');};}
 });
 })();
 </script>
@@ -271,7 +264,14 @@ DIVE.cards.forEach(function(card,ci){
 	return b.String(), nil
 }
 
-func (s *diveService) SaveDive(ctx context.Context, title string, cards []interfaces.SaveDiveCardInput, createdBy string) (*interfaces.SavedDive, error) {
+func footerText(footer string) string {
+	if strings.TrimSpace(footer) != "" {
+		return footer
+	}
+	return "快照看板：数据为保存时查询结果；用自然语言让智能体重新生成即可刷新。"
+}
+
+func (s *diveService) SaveDive(ctx context.Context, title, summary, footer string, cards []interfaces.SaveDiveCardInput, createdBy string) (*interfaces.SavedDive, error) {
 	tenantID := types.MustTenantIDFromContext(ctx)
 	if strings.TrimSpace(title) == "" {
 		return nil, fmt.Errorf("title is required")
@@ -312,6 +312,7 @@ func (s *diveService) SaveDive(ctx context.Context, title string, cards []interf
 		}
 		saved = append(saved, interfaces.SavedDiveCard{
 			Title:        c.Title,
+			Subtitle:     c.Subtitle,
 			ConnectionID: c.ConnectionID,
 			SQL:          c.SQL,
 			ChartType:    chartType,
@@ -326,7 +327,7 @@ func (s *diveService) SaveDive(ctx context.Context, title string, cards []interf
 	if err != nil {
 		return nil, err
 	}
-	html, err := buildDiveBundle(strings.TrimSpace(title), version, saved)
+	html, err := buildDiveBundle(strings.TrimSpace(title), summary, footer, version, saved)
 	if err != nil {
 		return nil, err
 	}

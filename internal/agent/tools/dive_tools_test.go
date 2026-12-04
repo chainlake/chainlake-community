@@ -18,7 +18,7 @@ type fakeDiveService struct {
 	err   error
 }
 
-func (f *fakeDiveService) SaveDive(ctx context.Context, title string, cards []interfaces.SaveDiveCardInput, createdBy string) (*interfaces.SavedDive, error) {
+func (f *fakeDiveService) SaveDive(ctx context.Context, title, summary, footer string, cards []interfaces.SaveDiveCardInput, createdBy string) (*interfaces.SavedDive, error) {
 	if f.err != nil {
 		return nil, f.err
 	}

@@ -100,10 +100,24 @@ func TestBuildDiveBundleSelfContained(t *testing.T) {
 			{"region": "south", "revenue": 20.0},
 		},
 	}}
-	html, err := buildDiveBundle("Q1 Review", 2, cards)
+	html, err := buildDiveBundle("Q1 Review", "Rev up 20%.", "", 2, cards)
 	require.NoError(t, err)
 	assert.Contains(t, html, "Q1 Review")
-	assert.Contains(t, html, "v2")
+	assert.Contains(t, html, "Rev up 20%.")
+	assert.Contains(t, html, "dive-grid")
+	assert.Contains(t, html, "<table")
+	// Two cards share one page in a two-column grid.
+	two := append(append([]interfaces.SavedDiveCard{}, cards[0]), interfaces.SavedDiveCard{
+		Title: "Revenue 2", ConnectionID: "c1", SQL: "SELECT 1", ChartType: "line",
+		XField: "region", YFields: []string{"revenue"},
+		Columns:  []string{"region", "revenue"},
+		Rows:     []map[string]any{{"region": "north", "revenue": 10.0}},
+		Subtitle: "North peaks.",
+	})
+	html2, err := buildDiveBundle("Q1 Review", "Rev up 20%.", "", 2, two)
+	require.NoError(t, err)
+	assert.Contains(t, html2, "cols-2")
+	assert.Contains(t, html2, "North peaks.")
 	assert.Contains(t, html, "echarts.init")
 	assert.Contains(t, html, "north")
 	// No external references: the bundle must render offline.
@@ -119,9 +133,9 @@ func TestBuildDiveBundleRejectsBadMapping(t *testing.T) {
 		Columns: []string{"region", "revenue"},
 		Rows:    []map[string]any{{"region": "n", "revenue": 1.0}},
 	}}
-	_, err := buildDiveBundle("T", 1, cards)
+	_, err := buildDiveBundle("T", "", "", 1, cards)
 	require.Error(t, err)
-	_, err = buildDiveBundle("", 1, cards[:1])
+	_, err = buildDiveBundle("", "", "", 1, cards[:1])
 	require.Error(t, err)
 }
 
@@ -131,7 +145,7 @@ func TestSaveDiveEndToEnd(t *testing.T) {
 		{"region": "south", "revenue": 20.0},
 	}
 	svc, files := testDiveService(rows)
-	saved, err := svc.SaveDive(diveTestCtx(), "Q1", []interfaces.SaveDiveCardInput{{
+	saved, err := svc.SaveDive(diveTestCtx(), "Q1", "", "", []interfaces.SaveDiveCardInput{{
 		Title: "Revenue", ConnectionID: "c1", SQL: "SELECT region, SUM(x) FROM t GROUP BY 1",
 		ChartType: "bar", XField: "region", YFields: []string{"revenue"},
 	}}, "cooldina")
@@ -142,7 +156,7 @@ func TestSaveDiveEndToEnd(t *testing.T) {
 	assert.Equal(t, ".html", saved.Artifact.FileType)
 	assert.Contains(t, string(files.saved[saved.Artifact.FileName]), "south")
 	// Second save bumps the version.
-	saved2, err := svc.SaveDive(diveTestCtx(), "Q1", []interfaces.SaveDiveCardInput{{
+	saved2, err := svc.SaveDive(diveTestCtx(), "Q1", "", "", []interfaces.SaveDiveCardInput{{
 		Title: "Revenue", ConnectionID: "c1", SQL: "SELECT 1", ChartType: "bar",
 		XField: "region", YFields: []string{"revenue"},
 	}}, "cooldina")
@@ -152,11 +166,11 @@ func TestSaveDiveEndToEnd(t *testing.T) {
 
 func TestSaveDiveRejectsBadInput(t *testing.T) {
 	svc, _ := testDiveService(nil)
-	_, err := svc.SaveDive(diveTestCtx(), "", nil, "")
+	_, err := svc.SaveDive(diveTestCtx(), "", "", "", nil, "")
 	require.Error(t, err)
-	_, err = svc.SaveDive(diveTestCtx(), "T", nil, "")
+	_, err = svc.SaveDive(diveTestCtx(), "T", "", "", nil, "")
 	require.Error(t, err)
-	_, err = svc.SaveDive(diveTestCtx(), "T", []interfaces.SaveDiveCardInput{{
+	_, err = svc.SaveDive(diveTestCtx(), "T", "", "", []interfaces.SaveDiveCardInput{{
 		Title: "C", ChartType: "bar", XField: "region", YFields: []string{"revenue"},
 	}}, "")
 	require.Error(t, err) // missing connection_id
@@ -168,7 +182,7 @@ func TestSaveDivePropagatesQueryError(t *testing.T) {
 		dataConn: &fakeDiveDataConn{err: assert.AnError},
 		files:    &fakeDiveFiles{},
 	}
-	_, err := svc.SaveDive(diveTestCtx(), "T", []interfaces.SaveDiveCardInput{{
+	_, err := svc.SaveDive(diveTestCtx(), "T", "", "", []interfaces.SaveDiveCardInput{{
 		Title: "C", ConnectionID: "c1", SQL: "SELECT 1", ChartType: "bar",
 		XField: "region", YFields: []string{"revenue"},
 	}}, "")
@@ -178,7 +192,7 @@ func TestSaveDivePropagatesQueryError(t *testing.T) {
 
 func TestDiveListAndDelete(t *testing.T) {
 	svc, _ := testDiveService([]map[string]any{{"region": "n", "revenue": 1.0}})
-	_, err := svc.SaveDive(diveTestCtx(), "Q1", []interfaces.SaveDiveCardInput{{
+	_, err := svc.SaveDive(diveTestCtx(), "Q1", "", "", []interfaces.SaveDiveCardInput{{
 		Title: "Revenue", ConnectionID: "c1", SQL: "SELECT 1", ChartType: "bar",
 		XField: "region", YFields: []string{"revenue"},
 	}}, "")

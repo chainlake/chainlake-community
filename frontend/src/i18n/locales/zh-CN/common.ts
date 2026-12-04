@@ -639,7 +639,6 @@ export default {
     sessionUnread: '有新回复',
     knowledgeBase: '知识库',
     dataConnections: '数据源',
-    dataDives: '数据看板',
     agents: '智能体',
     automations: '自动化',
     artifacts: '产物',

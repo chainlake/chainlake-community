@@ -639,7 +639,6 @@ export default {
     sessionUnread: 'Новый ответ',
     knowledgeBase: 'База знаний',
     dataConnections: 'Data Sources',
-    dataDives: 'Витрины данных',
     agents: 'Агенты',
     automations: 'Автоматизации',
     artifacts: 'Артефакты',

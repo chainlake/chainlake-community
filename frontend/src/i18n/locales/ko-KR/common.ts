@@ -639,7 +639,6 @@ export default {
     sessionUnread: '새 답변',
     knowledgeBase: '지식베이스',
     dataConnections: 'Data Sources',
-    dataDives: '데이터 다이브',
     agents: '에이전트',
     automations: '자동화',
     artifacts: '산출물',
