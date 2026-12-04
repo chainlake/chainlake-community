@@ -25,6 +25,12 @@
 | `internal/application/service/agent_service.go`（registerTools） | 新 Tool case | **已用 1 处**：`ToolSaveChart` 注册（`s.fileService`） |
 | `config/builtin_agents.yaml` | 内置 Agent 的 `allowed_tools` | **已用 1 处**：`builtin-data-analyst` 加 `save_chart` |
 | `config/prompt_templates/agent_system_prompt.yaml` | `data_analyst` 输出契约（即席 / 保存两模式） | **已用 1 处** |
+| `internal/agent/tools/definitions.go`（P1） | 4 个 NL-to-SQL 工具常量 + `AvailableToolDefinitions` 条目（Group Data） | 进行中：`list_data_connections` / `get_datasource_schema` / `query_datasource` / `render_chart` |
+| `internal/agent/tools/capabilities.go`（P1） | 新 Tool 的 KB 能力要求（无 KB 依赖 `{}`） | 进行中：同上 4 个 |
+| `internal/modelcontext/tool_policy.go`（P1） | 工具 handle 策略 + `sourceTextKeys` | 进行中：同上 4 个（`query_datasource` 另有 sql 文本 + 输出标记） |
+| `internal/application/service/agent_service.go`（registerTools，P1） | 新 Tool case + tenant 捕获 | 进行中：同上 4 个（`s.dataConnectionService`） |
+| `config/builtin_agents.yaml`（P1） | `builtin-data-analyst` 的 `allowed_tools` | 进行中：加同上 4 个 |
+| `config/agent_type_presets.yaml`（P1） | `data-analysis` 预设 `allowed_tools` | 进行中：加同上 4 个 |
 | `internal/router/router.go` | 新路由组挂载 | **已用 1 处**：`RegisterDataRoutes`（P0 数据连接，Viewer 读 / Admin 写） |
 | `frontend/src/router/index.ts` | 新页面路由 | **已用 1 处**：`/platform/data-sources`（P0） |
 | `frontend/src/stores/menu.ts` | 新菜单项 | **已用 1 处**：`menu.dataConnections`（P0） |

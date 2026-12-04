@@ -32,6 +32,16 @@ const (
 	ToolDatabaseQuery       = "database_query"
 	ToolDataAnalysis        = "data_analysis"
 	ToolDataSchema          = "data_schema"
+	// ToolListDataConnections lists the workspace's external database
+	// connections (P1 NL-to-SQL). See datasource.go.
+	ToolListDataConnections = "list_data_connections"
+	// ToolDatasourceSchema inspects tables/columns of one data connection.
+	ToolDatasourceSchema = "get_datasource_schema"
+	// ToolQueryDatasource runs read-only SQL on one data connection and
+	// returns database_query-shaped rows for the chat table renderer.
+	ToolQueryDatasource = "query_datasource"
+	// ToolRenderChart builds an ECharts option from query result rows.
+	ToolRenderChart = "render_chart"
 	// ToolSaveChart persists a computed chart as a message artifact so the
 	// answer's figure survives the turn. See save_chart.go.
 	ToolSaveChart = "save_chart"
@@ -177,6 +187,10 @@ func AvailableToolDefinitions() []AvailableTool {
 		{Name: ToolWikiUpdateIssue, Label: "更新Wiki问题状态", Description: "更新特定的Wiki页面问题状态", Group: ToolGroupWikiIssue},
 		{Name: ToolDataAnalysis, Label: "数据分析", Description: "理解数据文件并进行数据分析", Group: ToolGroupData},
 		{Name: ToolDataSchema, Label: "查看数据元信息", Description: "获取表格文件的元信息", Group: ToolGroupData},
+		{Name: ToolListDataConnections, Label: "数据连接", Description: "列出工作区的外部数据库连接", Group: ToolGroupData},
+		{Name: ToolDatasourceSchema, Label: "查看库表结构", Description: "查看指定数据连接的库表与列信息", Group: ToolGroupData},
+		{Name: ToolQueryDatasource, Label: "查询外部数据", Description: "在指定数据连接上执行只读 SQL", Group: ToolGroupData},
+		{Name: ToolRenderChart, Label: "渲染图表", Description: "用查询结果渲染 ECharts 图表", Group: ToolGroupData},
 		{Name: ToolSaveChart, Label: "保存图表", Description: "把已算好的数据渲染成图表并保存为可再次打开的产物", Group: ToolGroupData},
 	}
 }

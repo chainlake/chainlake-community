@@ -128,6 +128,10 @@ builtin_agents:
         - "data_schema"
         - "data_analysis"
         - "save_chart"
+        - "list_data_connections"
+        - "get_datasource_schema"
+        - "query_datasource"
+        - "render_chart"
         - "ask_user"
       web_search_enabled: false
       web_search_max_results: 0

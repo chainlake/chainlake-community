@@ -93,6 +93,13 @@ var ToolCapabilityRequirements = map[string]ToolRequirement{
 	// save_chart only stores what the model already computed from a table, so
 	// it carries data_analysis's requirement and adds none of its own.
 	"save_chart": {AnyOf: []KBCapability{CapVector, CapKeyword}, ConsumesFiles: true},
+	// External data connections need no knowledge base: the connection registry
+	// is workspace-scoped and the schema travels with the tool calls, so these
+	// tools stay registered for agents with an empty KB scope.
+	"list_data_connections": {},
+	"get_datasource_schema": {},
+	"query_datasource":      {},
+	"render_chart":          {},
 }
 
 // documentReaderRequirement: document readers work on stored chunks, which

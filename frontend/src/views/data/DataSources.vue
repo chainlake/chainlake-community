@@ -4,6 +4,9 @@
       <div class="data-sources-page__title-row">
         <h2>{{ t('dataConnections.title') }}</h2>
         <div class="data-sources-page__tools">
+          <t-button variant="outline" size="small" :loading="loading" @click="reload">
+            {{ t('dataConnections.refresh') }}
+          </t-button>
           <t-button theme="primary" size="small" @click="startCreate">
             <template #icon><t-icon name="add" size="16px" /></template>
             {{ t('dataConnections.add') }}
@@ -18,7 +21,10 @@
     </div>
 
     <section v-else class="data-sources-page__main">
-      <t-empty v-if="items.length === 0" :description="t('dataConnections.empty')" />
+      <div v-if="items.length === 0" class="empty-state">
+        <t-empty :description="t('dataConnections.empty')" />
+        <p class="empty-hint">{{ t('dataConnections.emptyHint') }}</p>
+      </div>
       <t-table v-else row-key="id" :data="items" :columns="columns" size="small" table-layout="auto">
         <template #status="{ row }">
           <t-tag :theme="row.status === 'error' ? 'danger' : 'success'" size="small">
@@ -53,13 +59,14 @@
             size="small" style="width: 220px" @change="loadTables" />
           <t-select v-if="tables.length > 0" v-model="browseTable" :options="tables"
             :placeholder="t('dataConnections.table')" size="small" style="width: 240px" @change="loadPreview" />
-          <t-input-number v-model="previewLimit" :min="1" :max="200" size="small" style="width: 110px" />
+          <t-input-number v-model="previewLimit" :min="1" :max="200" :label="t('dataConnections.limit')" size="small" style="width: 140px" />
           <t-button size="small" :disabled="!browseTable" :loading="previewLoading" @click="loadPreview">
             {{ t('dataConnections.load') }}
           </t-button>
         </div>
         <t-loading v-if="previewLoading" :text="t('common.loading')" size="small" />
         <div v-else-if="preview" class="schema-panel__preview">
+          <h4>{{ t('dataConnections.previewTitle') }}</h4>
           <p class="schema-panel__meta">
             {{ preview.columns.length }} {{ t('dataConnections.columns') }} ·
             {{ preview.row_count }} {{ t('dataConnections.rows') }}
@@ -409,6 +416,21 @@ onMounted(async () => {
 .schema-panel h3 {
   margin: 0 0 12px;
   font-size: 15px;
+}
+
+.schema-panel__preview h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 12px 0;
+}
+
+.empty-hint {
+  color: var(--td-text-color-secondary);
+  margin: 8px 0 0;
 }
 
 .schema-panel__hint {

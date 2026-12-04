@@ -91,6 +91,11 @@ export const TOOL_CAPABILITY_REQUIREMENTS: Record<string, ToolRequirement> = {
   // ---- Data analysis (reads table summary/column chunks produced by RAG ingest) ----
   data_analysis: { anyOf: ['vector', 'keyword'], consumesFiles: true },
   data_schema:   { anyOf: ['vector', 'keyword'], consumesFiles: true },
+  // External data connections (P1 NL-to-SQL) need no knowledge base.
+  list_data_connections: {},
+  get_datasource_schema: {},
+  query_datasource:      {},
+  render_chart:          {},
 };
 
 /**
