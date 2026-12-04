@@ -129,6 +129,18 @@ var toolHandlePolicies = map[string]toolHandlePolicy{
 	// save_chart takes aggregated numbers, never a document handle or SQL, and
 	// returns a filename. Nothing in its payload is a durable identity.
 	"save_chart": {},
+	// External data connections: connection ids travel verbatim (there is no
+	// handle codec for them yet). SQL text may echo quoted identifiers;
+	// query output is quotable evidence for the answer.
+	"list_data_connections": {},
+	"get_datasource_schema": {},
+	"query_datasource": {
+		sourceTextKeys: map[string]struct{}{"sql": {}},
+		sourceOutput:   true,
+	},
+	// render_chart takes computed numbers and column names, never a handle or
+	// SQL. Nothing in its payload is a durable identity.
+	"render_chart": {},
 	"web_fetch": {
 		sourceIDKeys: map[string]struct{}{"url": {}, "urls": {}},
 		sourceOutput: true,

@@ -175,6 +175,10 @@ agent_type_presets:
       allowed_tools:
         - "data_schema"
         - "data_analysis"
+        - "list_data_connections"
+        - "get_datasource_schema"
+        - "query_datasource"
+        - "render_chart"
       # retain_retrieval_history is irrelevant here — data-analysis has no
       # retrieval tools in allowed_tools. Leave defaults.
       web_search_enabled: false

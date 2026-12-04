@@ -18,6 +18,7 @@ export type DisplayType =
     | 'thinking'
     | 'plan'
     | 'database_query'
+    | 'data_chart'
     | 'web_search_results'
     | 'web_fetch_results'
     | 'grep_results'
@@ -193,6 +194,16 @@ export interface DatabaseQueryData {
     columns: string[];
     rows: Array<Record<string, any>>;
     row_count: number;
+}
+
+// Data chart data (ECharts option built server-side by render_chart)
+export interface DataChartData {
+    display_type: 'data_chart';
+    title: string;
+    chart_type: string;
+    option: Record<string, any>;
+    row_count: number;
+    truncated?: boolean;
 }
 
 // Web search result item

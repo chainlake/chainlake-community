@@ -2567,6 +2567,10 @@ const toolTexts = computed<Record<string, ToolText>>(() => ({
   wiki_update_issue: { label: t('agentEditor.tools.wikiUpdateIssue'), description: t('agentEditor.tools.wikiUpdateIssueDesc') },
   data_analysis: { label: t('agentEditor.tools.dataAnalysis'), description: t('agentEditor.tools.dataAnalysisDesc') },
   data_schema: { label: t('agentEditor.tools.dataSchema'), description: t('agentEditor.tools.dataSchemaDesc') },
+  list_data_connections: { label: t('agentEditor.tools.listDataConnections'), description: t('agentEditor.tools.listDataConnectionsDesc') },
+  get_datasource_schema: { label: t('agentEditor.tools.datasourceSchema'), description: t('agentEditor.tools.datasourceSchemaDesc') },
+  query_datasource: { label: t('agentEditor.tools.queryDatasource'), description: t('agentEditor.tools.queryDatasourceDesc') },
+  render_chart: { label: t('agentEditor.tools.renderChart'), description: t('agentEditor.tools.renderChartDesc') },
 }));
 
 // 工具分组元信息

@@ -236,13 +236,16 @@ type agentService struct {
 	fileService          interfaces.FileService
 	// temporaryDocuments resolves files the user attached to a conversation, so
 	// data_analysis can read an uploaded CSV/Excel that never entered a library.
-	temporaryDocuments    interfaces.TemporaryDocumentService
-	chunkService          interfaces.ChunkService
-	duckdb                *sql.DB
-	wikiPageService       interfaces.WikiPageService
-	tenantService         interfaces.TenantService
-	messageService        interfaces.MessageService
-	memoryService         interfaces.MemoryService
+	temporaryDocuments interfaces.TemporaryDocumentService
+	chunkService       interfaces.ChunkService
+	duckdb             *sql.DB
+	wikiPageService    interfaces.WikiPageService
+	tenantService      interfaces.TenantService
+	messageService     interfaces.MessageService
+	memoryService      interfaces.MemoryService
+	// dataConnectionService backs the P1 NL-to-SQL tools. It is workspace
+	// scoped and needs no knowledge base, so it works with an empty KB scope.
+	dataConnectionService interfaces.DataConnectionService
 	storageResolver       interfaces.StorageBackendResolver
 	toolApprovalGate      approval.MCPApproval
 	customAgentService    interfaces.CustomAgentService
@@ -312,41 +315,43 @@ func NewAgentService(
 	customAgentService interfaces.CustomAgentService,
 	collaboration *AgentCollaboration,
 	temporaryDocuments interfaces.TemporaryDocumentService,
+	dataConnectionService interfaces.DataConnectionService,
 ) interfaces.AgentService {
 	svc := &agentService{
-		customAgentService:   customAgentService,
-		operationDispatcher:  operationDispatcher,
-		browserSkill:         browserSkill,
-		userRepo:             userRepo,
-		graphRepo:            graphRepo,
-		cfg:                  cfg,
-		mcpRevalidator:       newMCPDirectoryRevalidator(cfg),
-		modelService:         modelService,
-		knowledgeBaseService: knowledgeBaseService,
-		knowledgeService:     knowledgeService,
-		fileService:          fileService,
-		temporaryDocuments:   temporaryDocuments,
-		chunkService:         chunkService,
-		mcpServiceService:    mcpServiceService,
-		mcpManager:           mcpManager,
-		eventBus:             eventBus,
-		db:                   db,
-		webSearchService:     webSearchService,
-		duckdb:               duckdb,
-		wikiPageService:      wikiPageService,
-		tenantService:        tenantService,
-		messageService:       messageService,
-		memoryService:        memoryService,
-		storageResolver:      storageResolver,
-		toolApprovalGate:     toolApprovalGate,
-		sandboxMgr:           sandboxMgr,
-		sandboxResolver:      sandboxResolver,
-		sandboxPinner:        sandboxPinner,
-		sandboxPolicy:        sandboxPolicy,
-		hostSandbox:          hostSandbox.Manager,
-		hostDesktop:          hostSandbox.Desktop,
-		background:           backgroundWork,
-		shellJobs:            shellJobs,
+		customAgentService:    customAgentService,
+		operationDispatcher:   operationDispatcher,
+		browserSkill:          browserSkill,
+		userRepo:              userRepo,
+		graphRepo:             graphRepo,
+		cfg:                   cfg,
+		mcpRevalidator:        newMCPDirectoryRevalidator(cfg),
+		modelService:          modelService,
+		knowledgeBaseService:  knowledgeBaseService,
+		knowledgeService:      knowledgeService,
+		fileService:           fileService,
+		temporaryDocuments:    temporaryDocuments,
+		chunkService:          chunkService,
+		mcpServiceService:     mcpServiceService,
+		mcpManager:            mcpManager,
+		eventBus:              eventBus,
+		db:                    db,
+		webSearchService:      webSearchService,
+		duckdb:                duckdb,
+		wikiPageService:       wikiPageService,
+		tenantService:         tenantService,
+		messageService:        messageService,
+		memoryService:         memoryService,
+		dataConnectionService: dataConnectionService,
+		storageResolver:       storageResolver,
+		toolApprovalGate:      toolApprovalGate,
+		sandboxMgr:            sandboxMgr,
+		sandboxResolver:       sandboxResolver,
+		sandboxPinner:         sandboxPinner,
+		sandboxPolicy:         sandboxPolicy,
+		hostSandbox:           hostSandbox.Manager,
+		hostDesktop:           hostSandbox.Desktop,
+		background:            backgroundWork,
+		shellJobs:             shellJobs,
 	}
 	if hostSandbox.SkillsAvailable() {
 		svc.hostSkillInstaller = hostSandbox.SkillInstaller
@@ -1181,7 +1186,7 @@ func (s *agentService) loadInstalledSkillBundle(
 // config-wide variables are injected into every execution, skills or not.
 //
 // The repository is constructed from s.db here rather than injected:
-// NewAgentService already takes 24 parameters, and this is the only place in
+// NewAgentService already takes 25 parameters, and this is the only place in
 // the agent path that touches the user env table.
 func (s *agentService) userEnvResolver(
 	ctx context.Context, config *types.AgentConfig,
@@ -1395,8 +1400,16 @@ func (s *agentService) registerShellExecAsync(
 }
 
 // registerTools registers tools based on the agent configuration
-func (s *agentService) registerTools(
-	ctx context.Context,
+// tenantIDFromRegisterCtx reads the workspace id for data-connection tools.
+// Agent turns do not reliably carry TenantIDContextKey into every Execute
+// call, so registerTools captures it once; 0 makes the tools refuse to run
+// instead of querying another workspace's connections.
+func tenantIDFromRegisterCtx(ctx context.Context) uint64 {
+	tenantID, _ := types.TenantIDFromContext(ctx)
+	return tenantID
+}
+
+func (s *agentService) registerTools(ctx context.Context,
 	registry *tools.ToolRegistry,
 	config *types.AgentConfig,
 	rerankModel rerank.Reranker,
@@ -1699,6 +1712,25 @@ func (s *agentService) registerTools(
 		case tools.ToolSaveChart:
 			toolToRegister = tools.NewSaveChartTool(s.fileService, sessionID)
 			logger.Infof(ctx, "Registered save_chart tool for session: %s", sessionID)
+
+		// P1 external data connections (NL-to-SQL). Workspace-scoped, no KB
+		// needed: the tenant is captured here because agent turns do not
+		// reliably carry TenantIDContextKey into every Execute call.
+		case tools.ToolListDataConnections:
+			toolToRegister = tools.NewListDataConnectionsTool(s.dataConnectionService, tenantIDFromRegisterCtx(ctx))
+			logger.Infof(ctx, "Registered list_data_connections tool for session: %s", sessionID)
+
+		case tools.ToolDatasourceSchema:
+			toolToRegister = tools.NewDatasourceSchemaTool(s.dataConnectionService, tenantIDFromRegisterCtx(ctx))
+			logger.Infof(ctx, "Registered get_datasource_schema tool for session: %s", sessionID)
+
+		case tools.ToolQueryDatasource:
+			toolToRegister = tools.NewQueryDatasourceTool(s.dataConnectionService, tenantIDFromRegisterCtx(ctx))
+			logger.Infof(ctx, "Registered query_datasource tool for session: %s", sessionID)
+
+		case tools.ToolRenderChart:
+			toolToRegister = tools.NewRenderChartTool()
+			logger.Infof(ctx, "Registered render_chart tool for session: %s", sessionID)
 
 		// Wiki tools — only registered when wiki KBs are detected
 		case tools.ToolWikiReadPage:
