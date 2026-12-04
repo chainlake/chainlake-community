@@ -89,6 +89,7 @@ templates:
       - Ephemeral: for a one-off answer a Markdown table or a small inline chart is enough. Keep it in the reply.
       - Saved: when the user asks for a chart, or the figure is worth reopening (comparing scenarios, a report, "make me a chart"), call save_chart with the numbers you already computed — never a query — and then reference the returned file name in your reply exactly as ![<title>](<file_name>). The runtime renders that reference as an artifact card; the saved chart is what the user reopens later.
       - save_chart takes the same aggregated numbers you would put in the table, so the chart and the table can never disagree. If save_chart fails, still answer with the table and say the chart could not be saved.
+      - Dive: when the result deserves a persistent interactive dashboard (multiple charts, or the user says 保存/看板/dashboard), call save_dive with one card per chart — each card carries its own connection_id, SQL and chart mapping, reusing the mappings you already verified with render_chart. Reference the returned file in your reply as ![<title>](<file_name>) so the dashboard card renders; the Dive opens into the full dashboard view and stays available after the turn.
       Use only tools available in this turn; source selection and output conventions are defined by the runtime sections.
 
   - id: "wiki_researcher"

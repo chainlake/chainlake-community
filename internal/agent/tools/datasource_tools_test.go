@@ -62,7 +62,7 @@ func TestQueryDatasourceValidation(t *testing.T) {
 }
 
 func TestBuildChartOptionBar(t *testing.T) {
-	in := &renderChartInput{
+	in := &RenderChartInput{
 		Title: "Revenue", ChartType: "bar", XField: "region",
 		YFields: []string{"revenue"},
 		Columns: []string{"region", "revenue"},
@@ -71,7 +71,7 @@ func TestBuildChartOptionBar(t *testing.T) {
 			{"region": "south", "revenue": "20"},
 		},
 	}
-	option, count, truncated, err := buildChartOption(in)
+	option, count, truncated, err := BuildChartOption(in)
 	require.NoError(t, err)
 	assert.False(t, truncated)
 	assert.Equal(t, 2, count)
@@ -85,7 +85,7 @@ func TestBuildChartOptionBar(t *testing.T) {
 }
 
 func TestBuildChartOptionPie(t *testing.T) {
-	in := &renderChartInput{
+	in := &RenderChartInput{
 		Title: "Share", ChartType: "pie", XField: "k",
 		YFields: []string{"v"},
 		Columns: []string{"k", "v"},
@@ -94,7 +94,7 @@ func TestBuildChartOptionPie(t *testing.T) {
 			{"k": "b", "v": 2.0},
 		},
 	}
-	option, count, _, err := buildChartOption(in)
+	option, count, _, err := BuildChartOption(in)
 	require.NoError(t, err)
 	assert.Equal(t, 2, count)
 	series := option["series"].([]any)
@@ -102,33 +102,33 @@ func TestBuildChartOptionPie(t *testing.T) {
 }
 
 func TestBuildChartOptionRejects(t *testing.T) {
-	base := func() *renderChartInput {
-		return &renderChartInput{
+	base := func() *RenderChartInput {
+		return &RenderChartInput{
 			Title: "T", ChartType: "bar", XField: "a",
 			YFields: []string{"b"},
 			Columns: []string{"a", "b"},
 			Rows:    []map[string]any{{"a": "x", "b": 1.0}},
 		}
 	}
-	cases := map[string]func(*renderChartInput){
-		"bad type":      func(in *renderChartInput) { in.ChartType = "radar" },
-		"missing title": func(in *renderChartInput) { in.Title = "" },
-		"bad x":         func(in *renderChartInput) { in.XField = "zzz" },
-		"no y":          func(in *renderChartInput) { in.YFields = nil },
-		"bad y":         func(in *renderChartInput) { in.YFields = []string{"zzz"} },
-		"empty rows":    func(in *renderChartInput) { in.Rows = nil },
-		"pie multi-y": func(in *renderChartInput) {
+	cases := map[string]func(*RenderChartInput){
+		"bad type":      func(in *RenderChartInput) { in.ChartType = "radar" },
+		"missing title": func(in *RenderChartInput) { in.Title = "" },
+		"bad x":         func(in *RenderChartInput) { in.XField = "zzz" },
+		"no y":          func(in *RenderChartInput) { in.YFields = nil },
+		"bad y":         func(in *RenderChartInput) { in.YFields = []string{"zzz"} },
+		"empty rows":    func(in *RenderChartInput) { in.Rows = nil },
+		"pie multi-y": func(in *RenderChartInput) {
 			in.ChartType = "pie"
 			in.YFields = []string{"b", "b"}
 		},
-		"non-numeric": func(in *renderChartInput) {
+		"non-numeric": func(in *RenderChartInput) {
 			in.Rows = []map[string]any{{"a": "x", "b": "n/a"}}
 		},
 	}
 	for name, mutate := range cases {
 		in := base()
 		mutate(in)
-		_, _, _, err := buildChartOption(in)
+		_, _, _, err := BuildChartOption(in)
 		assert.Error(t, err, name)
 	}
 }
@@ -138,11 +138,11 @@ func TestBuildChartOptionTruncates(t *testing.T) {
 	for i := 0; i < maxChartPoints+10; i++ {
 		rows = append(rows, map[string]any{"a": "x", "b": float64(i)})
 	}
-	in := &renderChartInput{
+	in := &RenderChartInput{
 		Title: "T", ChartType: "line", XField: "a",
 		YFields: []string{"b"}, Columns: []string{"a", "b"}, Rows: rows,
 	}
-	option, count, truncated, err := buildChartOption(in)
+	option, count, truncated, err := BuildChartOption(in)
 	require.NoError(t, err)
 	assert.True(t, truncated)
 	assert.Equal(t, maxChartPoints, count)
@@ -152,7 +152,7 @@ func TestBuildChartOptionTruncates(t *testing.T) {
 
 func TestRenderChartToolEndToEnd(t *testing.T) {
 	tool := NewRenderChartTool()
-	args, _ := json.Marshal(renderChartInput{
+	args, _ := json.Marshal(RenderChartInput{
 		Title: "T", ChartType: "bar", XField: "a",
 		YFields: []string{"b"}, Columns: []string{"a", "b"},
 		Rows: []map[string]any{{"a": "x", "b": 1.0}},

@@ -42,6 +42,8 @@ const (
 	ToolQueryDatasource = "query_datasource"
 	// ToolRenderChart builds an ECharts option from query result rows.
 	ToolRenderChart = "render_chart"
+	// ToolSaveDive persists the current analysis as a versioned Dive dashboard.
+	ToolSaveDive = "save_dive"
 	// ToolSaveChart persists a computed chart as a message artifact so the
 	// answer's figure survives the turn. See save_chart.go.
 	ToolSaveChart = "save_chart"
@@ -191,6 +193,7 @@ func AvailableToolDefinitions() []AvailableTool {
 		{Name: ToolDatasourceSchema, Label: "查看库表结构", Description: "查看指定数据连接的库表与列信息", Group: ToolGroupData},
 		{Name: ToolQueryDatasource, Label: "查询外部数据", Description: "在指定数据连接上执行只读 SQL", Group: ToolGroupData},
 		{Name: ToolRenderChart, Label: "渲染图表", Description: "用查询结果渲染 ECharts 图表", Group: ToolGroupData},
+		{Name: ToolSaveDive, Label: "保存仪表盘", Description: "把当前分析存为可重开的交互式 Dive", Group: ToolGroupData},
 		{Name: ToolSaveChart, Label: "保存图表", Description: "把已算好的数据渲染成图表并保存为可再次打开的产物", Group: ToolGroupData},
 	}
 }

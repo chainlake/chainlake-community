@@ -961,6 +961,7 @@ const TOOL_NAME_KEYS: Record<string, string> = {
   get_datasource_schema: 'agentStream.tools.datasourceSchema',
   query_datasource: 'agentStream.tools.queryDatasource',
   render_chart: 'agentStream.tools.renderChart',
+  save_dive: 'agentStream.tools.saveDive',
   database_query: 'agentStream.tools.databaseQuery',
   find_operations: 'agentStream.tools.findOperations',
   run_operation: 'agentStream.tools.runOperation',

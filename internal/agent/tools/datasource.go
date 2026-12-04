@@ -298,10 +298,10 @@ var renderChartTool = BaseTool{
 		"chart_type is one of bar, line, pie (pie takes exactly one y field). " +
 		"x_field is the category/label column, y_fields are numeric columns. " +
 		"Aggregate in SQL first (GROUP BY) so the rows are already chart-ready.",
-	schema: utils.GenerateSchema[renderChartInput](),
+	schema: utils.GenerateSchema[RenderChartInput](),
 }
 
-type renderChartInput struct {
+type RenderChartInput struct {
 	Title     string           `json:"title" jsonschema:"Chart title"`
 	ChartType string           `json:"chart_type" jsonschema:"bar, line or pie"`
 	XField    string           `json:"x_field" jsonschema:"Category/label column name"`
@@ -325,11 +325,11 @@ var validChartTypes = map[string]bool{"bar": true, "line": true, "pie": true}
 
 func (t *RenderChartTool) Execute(ctx context.Context, args json.RawMessage) (*types.ToolResult, error) {
 	_ = ctx
-	var input renderChartInput
+	var input RenderChartInput
 	if err := json.Unmarshal(args, &input); err != nil {
 		return &types.ToolResult{Success: false, Error: fmt.Sprintf("Failed to parse input args: %v", err)}, err
 	}
-	option, pointCount, truncated, err := buildChartOption(&input)
+	option, pointCount, truncated, err := BuildChartOption(&input)
 	if err != nil {
 		return &types.ToolResult{Success: false, Error: err.Error()}, err
 	}
@@ -361,11 +361,11 @@ func chartColumnsSet(columns []string) map[string]bool {
 	return set
 }
 
-// coerceChartNumber turns a decoded JSON cell into a float64. Whole-string
+// CoerceChartNumber turns a decoded JSON cell into a float64. Whole-string
 // numbers ("42", "3.5") are accepted because some drivers return decimals as
 // text; anything else fails loudly with its location so the model can fix
 // the mapping instead of plotting a zero.
-func coerceChartNumber(row int, column string, value any) (float64, error) {
+func CoerceChartNumber(row int, column string, value any) (float64, error) {
 	switch v := value.(type) {
 	case float64:
 		return v, nil
@@ -398,10 +398,10 @@ func coerceChartNumber(row int, column string, value any) (float64, error) {
 	}
 }
 
-// buildChartOption validates the mapping and returns a minimal ECharts v6
+// BuildChartOption validates the mapping and returns a minimal ECharts v6
 // option document. Deterministic by construction: the same rows always
 // produce the same spec, which is what makes the chart saveable later.
-func buildChartOption(in *renderChartInput) (map[string]any, int, bool, error) {
+func BuildChartOption(in *RenderChartInput) (map[string]any, int, bool, error) {
 	chartType := strings.ToLower(strings.TrimSpace(in.ChartType))
 	if !validChartTypes[chartType] {
 		return nil, 0, false, fmt.Errorf("chart_type must be one of bar, line, pie (got %q)", in.ChartType)
@@ -445,7 +445,7 @@ func buildChartOption(in *renderChartInput) (map[string]any, int, bool, error) {
 		}
 		categories = append(categories, label)
 		for si, y := range in.YFields {
-			f, err := coerceChartNumber(ri+1, y, row[y])
+			f, err := CoerceChartNumber(ri+1, y, row[y])
 			if err != nil {
 				return nil, 0, false, err
 			}

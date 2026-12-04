@@ -49,6 +49,7 @@ export default {
     sessionUnread: '新しい回答',
     knowledgeBase: 'ナレッジベース',
     dataConnections: 'Data Sources',
+    dataDives: 'データダイブ',
     agents: 'エージェント',
     automations: 'オートメーション',
     artifacts: '成果物',

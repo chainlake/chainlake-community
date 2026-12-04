@@ -246,6 +246,7 @@ type agentService struct {
 	// dataConnectionService backs the P1 NL-to-SQL tools. It is workspace
 	// scoped and needs no knowledge base, so it works with an empty KB scope.
 	dataConnectionService interfaces.DataConnectionService
+	diveService           interfaces.DiveService
 	storageResolver       interfaces.StorageBackendResolver
 	toolApprovalGate      approval.MCPApproval
 	customAgentService    interfaces.CustomAgentService
@@ -316,6 +317,7 @@ func NewAgentService(
 	collaboration *AgentCollaboration,
 	temporaryDocuments interfaces.TemporaryDocumentService,
 	dataConnectionService interfaces.DataConnectionService,
+	diveService interfaces.DiveService,
 ) interfaces.AgentService {
 	svc := &agentService{
 		customAgentService:    customAgentService,
@@ -342,6 +344,7 @@ func NewAgentService(
 		messageService:        messageService,
 		memoryService:         memoryService,
 		dataConnectionService: dataConnectionService,
+		diveService:           diveService,
 		storageResolver:       storageResolver,
 		toolApprovalGate:      toolApprovalGate,
 		sandboxMgr:            sandboxMgr,
@@ -1731,6 +1734,9 @@ func (s *agentService) registerTools(ctx context.Context,
 		case tools.ToolRenderChart:
 			toolToRegister = tools.NewRenderChartTool()
 			logger.Infof(ctx, "Registered render_chart tool for session: %s", sessionID)
+		case tools.ToolSaveDive:
+			toolToRegister = tools.NewSaveDiveTool(s.diveService, tenantIDFromRegisterCtx(ctx))
+			logger.Infof(ctx, "Registered save_dive tool for session: %s", sessionID)
 
 		// Wiki tools — only registered when wiki KBs are detected
 		case tools.ToolWikiReadPage:

@@ -18,6 +18,7 @@ export type DisplayType =
     | 'thinking'
     | 'plan'
     | 'database_query'
+    | 'data_dive'
     | 'data_chart'
     | 'web_search_results'
     | 'web_fetch_results'
@@ -204,6 +205,18 @@ export interface DataChartData {
     option: Record<string, any>;
     row_count: number;
     truncated?: boolean;
+}
+
+// Dive card data: a persisted interactive dashboard saved by save_dive.
+// The full dashboard opens from the attached HTML artifact; this card is
+// the in-chat summary.
+export interface DiveCardData {
+    display_type: 'data_dive';
+    dive_id: string;
+    title: string;
+    version: number;
+    file_name: string;
+    card_count: number;
 }
 
 // Web search result item

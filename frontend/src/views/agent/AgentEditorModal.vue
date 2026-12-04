@@ -2571,6 +2571,7 @@ const toolTexts = computed<Record<string, ToolText>>(() => ({
   get_datasource_schema: { label: t('agentEditor.tools.datasourceSchema'), description: t('agentEditor.tools.datasourceSchemaDesc') },
   query_datasource: { label: t('agentEditor.tools.queryDatasource'), description: t('agentEditor.tools.queryDatasourceDesc') },
   render_chart: { label: t('agentEditor.tools.renderChart'), description: t('agentEditor.tools.renderChartDesc') },
+  save_dive: { label: t('agentEditor.tools.saveDive'), description: t('agentEditor.tools.saveDiveDesc') },
 }));
 
 // 工具分组元信息
